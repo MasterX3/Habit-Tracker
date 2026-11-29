@@ -1,0 +1,38 @@
+[
+  {
+    "id": "habit-1",
+    "title": "Read 20 pages",
+    "category": "Learning",
+    "frequency": "Daily",
+    "targetPerWeek": 5,
+    "status": "active",
+    "relativeOffsets": [-3, -2, -1, 0]
+  },
+  {
+    "id": "habit-2",
+    "title": "Drink 2L of water",
+    "category": "Health",
+    "frequency": "Daily",
+    "targetPerWeek": 7,
+    "status": "active",
+    "relativeOffsets": [-2, -1]
+  },
+  {
+    "id": "habit-3",
+    "title": "30-minute walk outdoors",
+    "category": "Fitness",
+    "frequency": "Flexible",
+    "targetPerWeek": 4,
+    "status": "active",
+    "relativeOffsets": [-4, -1, 0]
+  },
+  {
+    "id": "habit-4",
+    "title": "Review daily tasks before sleep",
+    "category": "Productivity",
+    "frequency": "Daily",
+    "targetPerWeek": 5,
+    "status": "paused",
+    "relativeOffsets": [-6, -5]
+  }
+]
