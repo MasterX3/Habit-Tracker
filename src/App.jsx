@@ -3,7 +3,7 @@ import { ThemeProvider, CssBaseline } from '@mui/material';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { buildAppTheme } from './theme/theme';
 import { useLocalStorage } from './hooks/useLocalStorage';
-import { HabitProvider } from './context/HabitContext';
+import { HabitProvider } from './context/HabitProvider';
 import Layout from './components/Layout';
 import DashboardPage from './pages/DashboardPage';
 import HabitFormPage from './pages/HabitFormPage';

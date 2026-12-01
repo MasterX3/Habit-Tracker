@@ -12,18 +12,33 @@ import {
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import RestartAltIcon from '@mui/icons-material/RestartAlt';
-import { Link as RouterLink } from 'react-router-dom';
-import { useHabits } from '../context/HabitContext';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { useHabits } from '../hooks/useHabits';
+import { CATEGORIES } from '../constants/habitOptions';
 import WeeklySummary from '../components/WeeklySummary';
 import HabitCard from '../components/HabitCard';
 import EmptyState from '../components/EmptyState';
+import ConfirmDialog from '../components/ConfirmDialog';
 
-const CATEGORIES = ['All', 'Health', 'Learning', 'Productivity', 'Fitness', 'Mindfulness'];
+const FILTERS = ['All', ...CATEGORIES];
 
 export default function DashboardPage() {
-  const { habits, dispatch, isLoading } = useHabits();
+  const { habits, dispatch, isLoading, loadError, clearLoadError, resetToStarterData } = useHabits();
+  const location = useLocation();
+  const navigate = useNavigate();
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [feedbackMessage, setFeedbackMessage] = useState('');
+  // Mesajul de succes poate veni din pagina de formular, prin state-ul routerului.
+  const [feedbackMessage, setFeedbackMessage] = useState(location.state?.message ?? '');
+  // Stări pentru încărcarea asincronă a datelor demo
+  const [isResetting, setIsResetting] = useState(false);
+  const [resetError, setResetError] = useState('');
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false);
+
+  const handleCloseMessage = () => {
+    setFeedbackMessage('');
+    // Ștergem state-ul din istoric ca mesajul să nu reapară la refresh.
+    if (location.state) navigate(location.pathname, { replace: true, state: null });
+  };
 
   if (isLoading) {
     return (
@@ -61,10 +76,19 @@ export default function DashboardPage() {
     setFeedbackMessage('Habit moved to archive.');
   };
 
-  const handleResetDemo = () => {
-    dispatch({ type: 'RESET_DATA' });
-    setSelectedCategory('All');
-    setFeedbackMessage('Starter habits restored.');
+  const handleResetDemo = async () => {
+    setIsResetDialogOpen(false);
+    setIsResetting(true);
+    setResetError('');
+    try {
+      await resetToStarterData();
+      setSelectedCategory('All');
+      setFeedbackMessage('Starter habits restored.');
+    } catch {
+      setResetError('Starter habits could not be loaded. Please try again.');
+    } finally {
+      setIsResetting(false);
+    }
   };
 
   return (
@@ -93,10 +117,11 @@ export default function DashboardPage() {
           <Button
             variant="outlined"
             size="small"
-            startIcon={<RestartAltIcon />}
-            onClick={handleResetDemo}
+            startIcon={isResetting ? <CircularProgress size={16} color="inherit" /> : <RestartAltIcon />}
+            onClick={() => setIsResetDialogOpen(true)}
+            disabled={isResetting}
           >
-            Reset Demo
+            {isResetting ? 'Loading…' : 'Reset Demo'}
           </Button>
           <Button
             component={RouterLink}
@@ -109,6 +134,18 @@ export default function DashboardPage() {
         </Stack>
       </Box>
 
+      {/* Stări de eroare pentru încărcarea datelor de start */}
+      {loadError && (
+        <Alert severity="error" onClose={clearLoadError} sx={{ mb: 3 }}>
+          {loadError}
+        </Alert>
+      )}
+      {resetError && (
+        <Alert severity="error" onClose={() => setResetError('')} sx={{ mb: 3 }}>
+          {resetError}
+        </Alert>
+      )}
+
       {/* Sumar săptămânal */}
       <WeeklySummary activeHabits={activeOnlyHabits} />
 
@@ -116,13 +153,12 @@ export default function DashboardPage() {
       <Stack
         direction="row"
         spacing={1}
-        flexWrap="wrap"
         useFlexGap
-        sx={{ mb: 3 }}
+        sx={{ mb: 3, flexWrap: 'wrap' }}
         role="group"
         aria-label="Filter habits by category"
       >
-        {CATEGORIES.map((category) => (
+        {FILTERS.map((category) => (
           <Chip
             key={category}
             label={category}
@@ -164,13 +200,22 @@ export default function DashboardPage() {
         </Grid>
       )}
 
+      <ConfirmDialog
+        open={isResetDialogOpen}
+        title="Reset to demo data?"
+        description="All your habits and check-ins will be replaced by the starter habits. This cannot be undone."
+        confirmLabel="Reset"
+        onConfirm={handleResetDemo}
+        onClose={() => setIsResetDialogOpen(false)}
+      />
+
       <Snackbar
         open={Boolean(feedbackMessage)}
         autoHideDuration={2500}
-        onClose={() => setFeedbackMessage('')}
+        onClose={handleCloseMessage}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       >
-        <Alert severity="success" onClose={() => setFeedbackMessage('')} variant="filled">
+        <Alert severity="success" onClose={handleCloseMessage} variant="filled">
           {feedbackMessage}
         </Alert>
       </Snackbar>

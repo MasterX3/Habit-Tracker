@@ -27,6 +27,16 @@ export function addDays(dateStr, days) {
 }
 
 /**
+ * Întoarce lunea săptămânii din care face parte data dată ('YYYY-MM-DD').
+ * getDay(): 0 = Duminică ... 6 = Sâmbătă, deci (getDay() + 6) % 7 = câte zile
+ * au trecut de luni (Luni -> 0, Duminică -> 6).
+ */
+export function getWeekStart(dateStr) {
+  const daysSinceMonday = (parseLocalDate(dateStr).getDay() + 6) % 7;
+  return addDays(dateStr, -daysSinceMonday);
+}
+
+/**
  * Returnează cele 7 zile ale săptămânii curente (Luni -> Duminică),
  * fiecare cu data ISO, etichetă scurtă și flag dacă este ziua de azi.
  */

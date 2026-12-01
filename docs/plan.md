@@ -78,6 +78,39 @@
   - Desktop (`md+`): 2-column grid for habit cards and horizontal 7-day check-in buttons.
   - Mobile (`xs`/`sm`): Single-column stacked cards with compact day pills (`Mon`–`Sun`) sized for touch targets.
 
+### 7.1 Wireframes and planned components (added during the final review)
+> The original plan did not include sketches. They were added during the review to
+> document the layout that was built; the original text above is unchanged.
+
+Dashboard (desktop):
+
+```
++--------------------------------------------------------------------+
+| ✓ HabitFlow              [Dashboard] [+ New Habit] [Archive] [☾]   |
++--------------------------------------------------------------------+
+| Weekly Dashboard                          [Reset Demo] [+ New Habit]|
+| +----------------+  +----------------+  +----------------+          |
+| | Completed Today|  | Weekly Goal    |  | Top Active     |          |
+| |     2 / 3      |  | 35%  ▓▓▓░░░░   |  | Streak 2 weeks |          |
+| +----------------+  +----------------+  +----------------+          |
+| (All) (Health) (Learning) (Productivity) (Fitness) (Mindfulness)    |
+| +---------------------------+  +---------------------------+        |
+| | Learning  Daily      🔥4d ⋮|  | Health  Daily        🔥2d ⋮|        |
+| | Read 20 pages             |  | Drink 2L of water         |        |
+| | [Mon][Tue][Wed]...[Sun]   |  | [Mon][Tue][Wed]...[Sun]   |        |
+| | Weekly target 2/5  ▓▓░ 40%|  | Weekly target 1/7  ▓░ 14% |        |
+| +---------------------------+  +---------------------------+        |
++--------------------------------------------------------------------+
+```
+
+Mobile: the navigation shows icons only, summary cards and habit cards stack in
+one column, the 7 day buttons stay in one row.
+
+Material UI components: `AppBar`, `Toolbar`, `Container`, `Stack`, `Grid`, `Card`,
+`CardContent`, `Chip`, `Button`, `IconButton`, `ButtonBase`, `Menu`, `MenuItem`,
+`TextField` (text, number, select), `LinearProgress`, `CircularProgress`, `Alert`,
+`Snackbar`, `Dialog`, `Tooltip`, `Typography`.
+
 ## 8. Accessibility Plan
 - Semantic HTML landmarks (`<header>`, `<main>`, `<nav>`, `<footer>`).
 - Accessible `aria-label` and `aria-pressed` attributes on every icon button and day toggle.
@@ -107,10 +140,32 @@
 - **Local Date Formatting (`toLocalDateString`):** Implemented custom local date formatting instead of `Date.prototype.toISOString()` to avoid UTC timezone shifts around midnight.
 - **Material Icon Imports:** Replaced a few icon variants (`PauseCircleOutline`, `PlayCircleOutline`, `CheckCircleOutline`, `DeleteOutline`) with standard icons (`Pause`, `PlayArrow`, `CheckCircle`, `Delete`) for reliable resolution across Material Icons builds.
 
+### Changes made during the final review
+
+| Change | Reason |
+| --- | --- |
+| Material UI **v9** is used, not v6 as written in section 7. Layout props on `Stack` (`alignItems`, `flexWrap`, `justifyContent`) moved into `sx`, and `inputProps` became `slotProps.htmlInput`. | In MUI v9 the old props are passed to the DOM and caused React errors in the console; `maxLength`/`min`/`max` were not applied. |
+| Navigation buttons show icons only on small screens (text kept in `aria-label`). | At 375 px the Archive button and theme toggle were pushed off-screen. |
+| The simulated 250 ms loading timer was replaced by a real asynchronous load of the starter JSON (`import()`), with a loading state and an error state. | The loading state should reflect real work, not an artificial delay. |
+| `Reset Demo` and `Delete` now ask for confirmation (`ConfirmDialog`). | Both actions remove data permanently. |
+| Flexible habits count their streak in **weeks** where the target was reached; daily habits keep counting days. | Previously the frequency field did not change any calculation. |
+| `HabitContext.jsx` was split into `habitContext.js`, `HabitProvider.jsx`, `habitReducer.js` and `hooks/useHabits.js`; starter data moved to `services/starterData.js`. | Clearer responsibilities, a pure reducer file, and no lint warnings for mixed exports. |
+| The form became a reusable `HabitForm` component, initialised from props instead of a `useEffect`, with validation in `utils/habitValidation.js` and focus on the first invalid field. | Avoids an extra render with empty values and improves accessibility. |
+| New reusable `ProgressBar` component used by `HabitCard` and `WeeklySummary`. | The progress bar was duplicated in two places. |
+| Removed unused Vite starter files (`App.css`, `index.css`, `src/assets/*`, `public/icons.svg`), the `@vitejs/devtools` plugin, and replaced the Vite favicon. | Required by the repository rules: no unused starter files. |
+| Raised Vite's chunk size warning limit to 700 kB. | Material UI makes the bundle about 580 kB (about 180 kB gzipped), which is expected. |
+
 ## 12. Completion Evidence
 - **Desktop & Mobile Screenshots:**
-  - Desktop view: `docs/screenshot-desktop.png`
-  - Mobile view: `docs/screenshot-mobile.png`
+
+  | Desktop | Mobile (375 px) |
+  | --- | --- |
+  | ![Dashboard on desktop](screenshots/desktop-dashboard.jpg) | ![Dashboard on mobile](screenshots/mobile-dashboard.jpg) |
+  | | ![Habit form on mobile](screenshots/mobile-form.jpg) |
+
 - **Comparison Between Plan and Final Result:**
-  - All planned routes (`/`, `/habits/new`, `/habits/:id/edit`, `/archive`, `*`), reusable components (`Layout`, `WeeklySummary`, `HabitCard`, `EmptyState`), `useLocalStorage` custom hook, `HabitContext` reducer, and derived streak/percentage calculations were implemented as planned.
-  - Both `npm run dev` and `npm run build` complete cleanly without console or bundling errors.
+  - All planned routes (`/`, `/habits/new`, `/habits/:id/edit`, `/archive`, `*`), the `useLocalStorage` custom hook, the Context + `useReducer` state and the derived streak/percentage calculations were implemented as planned.
+  - Reusable components grew from the planned four (`Layout`, `WeeklySummary`, `HabitCard`, `EmptyState`) to seven (`HabitForm`, `ProgressBar`, `ConfirmDialog` added during the review).
+  - The planned simulated loading state became a real asynchronous load of the starter data.
+  - Not implemented: viewing or editing past weeks, automated tests.
+  - After the review, `npm run lint` reports no warnings, `npm run build` completes, and the browser console shows no errors on any route.
