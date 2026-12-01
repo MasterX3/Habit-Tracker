@@ -13,7 +13,7 @@ import {
   Alert,
 } from '@mui/material';
 import RestoreIcon from '@mui/icons-material/Restore';
-import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline';
+import DeleteOutlineIcon from '@mui/icons-material/Delete';
 import { useHabits } from '../context/HabitContext';
 import EmptyState from '../components/EmptyState';
 

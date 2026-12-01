@@ -10,7 +10,7 @@ import {
   Alert,
   Stack,
 } from '@mui/material';
-import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutline';
+import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircle';
 import AddIcon from '@mui/icons-material/Add';
 import ArchiveOutlinedIcon from '@mui/icons-material/ArchiveOutlined';
 import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
