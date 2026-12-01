@@ -10,7 +10,6 @@ import {
   MenuItem,
   ListItemIcon,
   ListItemText,
-  LinearProgress,
   ButtonBase,
   Stack,
   Tooltip,
@@ -24,14 +23,16 @@ import LocalFireDepartmentIcon from '@mui/icons-material/LocalFireDepartment';
 import CheckIcon from '@mui/icons-material/Check';
 import { Link as RouterLink } from 'react-router-dom';
 import { getCurrentWeekDays } from '../utils/dateUtils';
-import { calculateCurrentStreak, calculateWeeklyProgress } from '../utils/habitStats';
+import { calculateHabitStreak, calculateWeeklyProgress, formatStreak } from '../utils/habitStats';
+import ProgressBar from './ProgressBar';
 
 export default function HabitCard({ habit, onToggleCheckIn, onTogglePause, onArchive }) {
   const [menuAnchor, setMenuAnchor] = useState(null);
 
+  // Toate valorile de mai jos sunt derivate din completedDates la fiecare randare.
   const weekDays = getCurrentWeekDays();
-  const streak = calculateCurrentStreak(habit.completedDates);
-  const { completedCount, target, percentage, isGoalMet } = calculateWeeklyProgress(habit);
+  const streak = calculateHabitStreak(habit);
+  const { completedCount, target, percentage } = calculateWeeklyProgress(habit);
   const isPaused = habit.status === 'paused';
 
   const handleOpenMenu = (event) => {
@@ -53,7 +54,7 @@ export default function HabitCard({ habit, onToggleCheckIn, onTogglePause, onArc
         {/* Header: Titlu, Categorie, Status + Meniu acțiuni */}
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
           <Box>
-            <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mb: 0.75 }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ mb: 0.75, alignItems: 'center', flexWrap: 'wrap' }}>
               <Chip label={habit.category} size="small" color="primary" variant="outlined" />
               <Chip label={habit.frequency} size="small" variant="outlined" />
               {isPaused && <Chip label="Paused" size="small" color="warning" />}
@@ -64,13 +65,20 @@ export default function HabitCard({ habit, onToggleCheckIn, onTogglePause, onArc
           </Box>
 
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Tooltip title="Current consecutive streak">
+            <Tooltip
+              title={
+                streak.unit === 'week'
+                  ? 'Current streak: weeks in a row with the target reached'
+                  : 'Current streak: days in a row'
+              }
+            >
               <Chip
-                icon={<LocalFireDepartmentIcon />}
-                label={`${streak}d`}
+                icon={<LocalFireDepartmentIcon aria-hidden="true" />}
+                label={`${streak.value}${streak.unit === 'week' ? 'w' : 'd'}`}
+                aria-label={`Current streak: ${formatStreak(streak)}`}
                 size="small"
-                color={streak > 0 ? 'warning' : 'default'}
-                variant={streak > 0 ? 'filled' : 'outlined'}
+                color={streak.value > 0 ? 'warning' : 'default'}
+                variant={streak.value > 0 ? 'filled' : 'outlined'}
               />
             </Tooltip>
 
@@ -207,27 +215,11 @@ export default function HabitCard({ habit, onToggleCheckIn, onTogglePause, onArc
         </Box>
 
         {/* Bara de progres săptămânal */}
-        <Box>
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.5 }}>
-            <Typography variant="body2" color="text.secondary">
-              Weekly target: {completedCount} / {target} days
-            </Typography>
-            <Typography
-              variant="body2"
-              sx={{ fontWeight: 600 }}
-              color={isGoalMet ? 'success.main' : 'text.primary'}
-            >
-              {percentage}%
-            </Typography>
-          </Box>
-          <LinearProgress
-            variant="determinate"
-            value={percentage}
-            color={isGoalMet ? 'success' : 'primary'}
-            aria-label={`${habit.title} weekly progress ${percentage} percent`}
-            sx={{ height: 8, borderRadius: 4 }}
-          />
-        </Box>
+        <ProgressBar
+          label={`Weekly target: ${completedCount} / ${target} days`}
+          value={percentage}
+          ariaLabel={`${habit.title} weekly progress: ${percentage}%`}
+        />
       </CardContent>
     </Card>
   );

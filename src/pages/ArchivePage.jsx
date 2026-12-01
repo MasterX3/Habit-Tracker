@@ -14,12 +14,15 @@ import {
 } from '@mui/material';
 import RestoreIcon from '@mui/icons-material/Restore';
 import DeleteOutlineIcon from '@mui/icons-material/Delete';
-import { useHabits } from '../context/HabitContext';
+import { useHabits } from '../hooks/useHabits';
 import EmptyState from '../components/EmptyState';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 export default function ArchivePage() {
   const { habits, dispatch } = useHabits();
   const [feedbackMessage, setFeedbackMessage] = useState('');
+  // Obiceiul pentru care s-a cerut ștergerea (null = dialogul e închis).
+  const [habitToDelete, setHabitToDelete] = useState(null);
 
   const archivedHabits = habits.filter((h) => h.status === 'archived');
 
@@ -28,8 +31,9 @@ export default function ArchivePage() {
     setFeedbackMessage('Habit restored to dashboard.');
   };
 
-  const handleDelete = (id) => {
-    dispatch({ type: 'DELETE_HABIT', payload: { id } });
+  const handleConfirmDelete = () => {
+    dispatch({ type: 'DELETE_HABIT', payload: { id: habitToDelete.id } });
+    setHabitToDelete(null);
     setFeedbackMessage('Habit permanently deleted.');
   };
 
@@ -75,6 +79,7 @@ export default function ArchivePage() {
                     variant="outlined"
                     startIcon={<RestoreIcon />}
                     onClick={() => handleRestore(habit.id)}
+                    aria-label={`Restore ${habit.title}`}
                   >
                     Restore
                   </Button>
@@ -82,7 +87,8 @@ export default function ArchivePage() {
                     size="small"
                     color="error"
                     startIcon={<DeleteOutlineIcon />}
-                    onClick={() => handleDelete(habit.id)}
+                    onClick={() => setHabitToDelete(habit)}
+                    aria-label={`Delete ${habit.title}`}
                   >
                     Delete
                   </Button>
@@ -92,6 +98,15 @@ export default function ArchivePage() {
           ))}
         </Grid>
       )}
+
+      <ConfirmDialog
+        open={habitToDelete !== null}
+        title="Delete habit?"
+        description={`"${habitToDelete?.title}" and all its check-ins will be removed permanently. This cannot be undone.`}
+        confirmLabel="Delete"
+        onConfirm={handleConfirmDelete}
+        onClose={() => setHabitToDelete(null)}
+      />
 
       <Snackbar
         open={Boolean(feedbackMessage)}

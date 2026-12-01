@@ -17,7 +17,7 @@ import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined';
 import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined';
 import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined';
 import { NavLink } from 'react-router-dom';
-import { useHabits } from '../context/HabitContext';
+import { useHabits } from '../hooks/useHabits';
 
 export default function Layout({ children, mode, onToggleTheme }) {
   const { storageError, clearError } = useHabits();
@@ -25,6 +25,15 @@ export default function Layout({ children, mode, onToggleTheme }) {
   const navButtonStyle = ({ isActive }) => ({
     backgroundColor: isActive ? 'rgba(255, 255, 255, 0.18)' : 'transparent',
   });
+
+  // Pe ecrane mici (xs) ascundem textul butoanelor și păstrăm doar iconițele,
+  // altfel meniul nu încape pe un telefon de 375px. aria-label păstrează numele
+  // butonului pentru cititoarele de ecran.
+  const navButtonSx = {
+    minWidth: { xs: 40, sm: 64 },
+    '& .MuiButton-startIcon': { mr: { xs: 0, sm: 1 }, ml: { xs: 0, sm: -0.5 } },
+  };
+  const navLabelSx = { display: { xs: 'none', sm: 'inline' } };
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
@@ -53,6 +62,7 @@ export default function Layout({ children, mode, onToggleTheme }) {
             <Box
               component={NavLink}
               to="/"
+              aria-label="HabitFlow home"
               sx={{
                 display: 'flex',
                 alignItems: 'center',
@@ -62,44 +72,63 @@ export default function Layout({ children, mode, onToggleTheme }) {
               }}
             >
               <CheckCircleOutlineIcon aria-hidden="true" />
-              <Typography variant="h6" component="span" noWrap>
+              <Typography variant="h6" component="span" noWrap sx={{ display: { xs: 'none', sm: 'block' } }}>
                 HabitFlow
               </Typography>
             </Box>
 
-            <Stack direction="row" spacing={{ xs: 0.5, sm: 1 }} alignItems="center" component="nav" aria-label="Main navigation">
+            {/* În MUI v9, alignItems nu mai e prop pe Stack: se pune în sx */}
+            <Stack
+              direction="row"
+              spacing={{ xs: 0.5, sm: 1 }}
+              component="nav"
+              aria-label="Main navigation"
+              sx={{ alignItems: 'center' }}
+            >
               <Button
                 component={NavLink}
                 to="/"
                 end
                 color="inherit"
-                startIcon={<DashboardOutlinedIcon />}
+                aria-label="Dashboard"
+                startIcon={<DashboardOutlinedIcon aria-hidden="true" />}
                 style={navButtonStyle}
+                sx={navButtonSx}
                 size="small"
               >
-                Dashboard
+                <Box component="span" sx={navLabelSx}>
+                  Dashboard
+                </Box>
               </Button>
 
               <Button
                 component={NavLink}
                 to="/habits/new"
                 color="inherit"
-                startIcon={<AddIcon />}
+                aria-label="New Habit"
+                startIcon={<AddIcon aria-hidden="true" />}
                 style={navButtonStyle}
+                sx={navButtonSx}
                 size="small"
               >
-                New Habit
+                <Box component="span" sx={navLabelSx}>
+                  New Habit
+                </Box>
               </Button>
 
               <Button
                 component={NavLink}
                 to="/archive"
                 color="inherit"
-                startIcon={<ArchiveOutlinedIcon />}
+                aria-label="Archive"
+                startIcon={<ArchiveOutlinedIcon aria-hidden="true" />}
                 style={navButtonStyle}
+                sx={navButtonSx}
                 size="small"
               >
-                Archive
+                <Box component="span" sx={navLabelSx}>
+                  Archive
+                </Box>
               </Button>
 
               <Tooltip title={mode === 'light' ? 'Switch to dark mode' : 'Switch to light mode'}>
