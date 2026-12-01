@@ -56,3 +56,61 @@
   "createdAt": "2026-11-23",
   "completedDates": ["2026-11-23", "2026-11-24", "2026-11-26"]
 }
+```
+- **Relationships:** Each habit stores its own array of ISO date strings (`YYYY-MM-DD`) in `completedDates`. Streaks and weekly percentages are never stored in state; they are computed on render via pure functions in `src/utils/habitStats.js`.
+- **Validation Rules:**
+  - `title`: Required, trimmed string, 3–60 characters.
+  - `category`: Required, selected from predefined list (`Health`, `Learning`, `Productivity`, `Mindfulness`, `Fitness`).
+  - `frequency`: Required (`Daily` or `Flexible`).
+  - `targetPerWeek`: Required integer between `1` and `7`.
+
+## 6. Data Source & Edge States
+- **Starter Data:** `src/data/starterHabits.json` provides read-only initial habits when `localStorage` has no saved key (`habit_tracker_v1`).
+- **Persistence:** User edits are persisted to `localStorage` via `useLocalStorage`.
+- **Edge States:**
+  - *Loading state:* Brief simulated initialization state while reading/validating `localStorage` on mount.
+  - *Empty state:* Displayed when all habits are archived, a category filter matches zero habits, or the archive list is empty.
+  - *Error state:* Handles corrupted JSON in `localStorage` gracefully by falling back to starter data and showing a dismissible warning alert.
+
+## 7. Interface Plan
+- **Framework:** Material UI (MUI v6) with a custom theme (`src/theme/theme.js`) supporting Light and Dark modes.
+- **Responsive Layout:**
+  - Desktop (`md+`): 2-column grid for habit cards and horizontal 7-day check-in buttons.
+  - Mobile (`xs`/`sm`): Single-column stacked cards with compact day pills (`Mon`–`Sun`) sized for touch targets.
+
+## 8. Accessibility Plan
+- Semantic HTML landmarks (`<header>`, `<main>`, `<nav>`, `<footer>`).
+- Accessible `aria-label` and `aria-pressed` attributes on every icon button and day toggle.
+- Visible focus outlines and keyboard-navigable controls (`Tab`, `Enter`, `Space`), plus a skip-to-main-content link.
+- Form inputs paired with explicit labels and helper text error messages.
+- High-contrast color palette meeting WCAG AA standards.
+
+## 9. Testing Plan
+- **User Journeys:** Create habit -> verify persistence on reload -> toggle check-ins across multiple days -> verify streak and percentage math -> edit habit -> pause/archive/restore -> visit invalid URL to test 404 page.
+- **Edge Cases:**
+  - Streak calculation when today is not yet completed (should still count consecutive days ending yesterday).
+  - Streak reset when yesterday and today are both missed.
+  - Corrupted `localStorage` string recovery.
+  - Form submission blocked with clear messages when title is empty or target is out of range (`< 1` or `> 7`).
+
+## 10. Task Breakdown
+1. Initialize Vite + React project, folder structure, and `docs/plan.md`.
+2. Create starter JSON data, date utilities, and derived statistics functions.
+3. Implement `useLocalStorage` hook and `HabitContext` reducer.
+4. Configure Material UI theme and `Layout` navigation shell.
+5. Build `DashboardPage`, `WeeklySummary`, `HabitCard`, and `EmptyState`.
+6. Build `HabitFormPage` (create & edit), `ArchivePage`, and `NotFoundPage`.
+7. Test responsiveness, accessibility, edge cases, and finalize `README.md` + screenshots.
+
+## 11. Changes During Development
+- **Dynamic Relative Offsets in Starter JSON:** Instead of hardcoding fixed calendar dates in `src/data/starterHabits.json`, starter habits store `relativeOffsets` (e.g., `-2, -1, 0`) that are converted into local `YYYY-MM-DD` dates on first launch. This ensures the current Monday–Sunday week always shows meaningful sample check-ins and streaks regardless of when the app is evaluated.
+- **Local Date Formatting (`toLocalDateString`):** Implemented custom local date formatting instead of `Date.prototype.toISOString()` to avoid UTC timezone shifts around midnight.
+- **Material Icon Imports:** Replaced a few icon variants (`PauseCircleOutline`, `PlayCircleOutline`, `CheckCircleOutline`, `DeleteOutline`) with standard icons (`Pause`, `PlayArrow`, `CheckCircle`, `Delete`) for reliable resolution across Material Icons builds.
+
+## 12. Completion Evidence
+- **Desktop & Mobile Screenshots:**
+  - Desktop view: `docs/screenshot-desktop.png`
+  - Mobile view: `docs/screenshot-mobile.png`
+- **Comparison Between Plan and Final Result:**
+  - All planned routes (`/`, `/habits/new`, `/habits/:id/edit`, `/archive`, `*`), reusable components (`Layout`, `WeeklySummary`, `HabitCard`, `EmptyState`), `useLocalStorage` custom hook, `HabitContext` reducer, and derived streak/percentage calculations were implemented as planned.
+  - Both `npm run dev` and `npm run build` complete cleanly without console or bundling errors.

@@ -142,7 +142,7 @@ export default function Layout({ children, mode, onToggleTheme }) {
         }}
       >
         <Typography variant="body2" color="text.secondary">
-          Habit Tracker — Built with React, React Router &amp; Material UI
+          Habit Tracker
         </Typography>
       </Box>
     </Box>

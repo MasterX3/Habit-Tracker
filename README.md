@@ -1,16 +1,26 @@
-# React + Vite
+# HabitFlow — Weekly Habit Tracker
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A focused, responsive web application for defining recurring habits, logging daily completions across the current week (Monday–Sunday), and tracking consecutive streaks and weekly target progress without complex health-platform overhead.
 
-Currently, two official plugins are available:
+## Purpose & Key Features
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **Weekly Check-In Grid:** Toggle daily completions for the current week (Monday–Sunday) directly from the dashboard.
+- **Derived Statistics (No Stale Counters):** Current consecutive streaks (in days) and weekly target percentages are computed dynamically from stored completion dates (`YYYY-MM-DD`) rather than saved separately.
+- **Habit Lifecycle Management:** Create new habits, edit existing goals, pause/resume habits without losing history, and archive or restore habits.
+- **Category Filtering & Summary Metrics:** Filter dashboard habits by category (`Health`, `Learning`, `Productivity`, `Fitness`, `Mindfulness`) and monitor daily completions, weekly goal rate, and top active streak.
+- **Responsive Accessible UI:** Built with Material UI (Light & Dark modes), semantic HTML landmarks, keyboard navigation, and descriptive ARIA labels.
+- **Local Persistence:** Automatically saves all user changes in `localStorage`, seeded with starter JSON data on first launch.
 
-## React Compiler
+## Tech Stack
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- **React 19** + **Vite**
+- **React Router** (`BrowserRouter`, `Routes`, `Route`)
+- **Material UI (MUI)** + Emotion + Material Icons
+- **State Management:** React Context + `useReducer` + custom `useLocalStorage` hook
 
-## Expanding the Oxlint configuration
+## Setup & Local Installation
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+1. **Clone the repository:**
+   ```bash
+   git clone <your-repository-url>
+   cd habit-tracker
