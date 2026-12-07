@@ -1,0 +1,8 @@
+[
+  { "id": "health", "label": "Health", "color": "#e53935" },
+  { "id": "fitness", "label": "Fitness", "color": "#fb8c00" },
+  { "id": "learning", "label": "Learning", "color": "#1e88e5" },
+  { "id": "mindfulness", "label": "Mindfulness", "color": "#8e24aa" },
+  { "id": "productivity", "label": "Productivity", "color": "#00897b" },
+  { "id": "other", "label": "Other", "color": "#757575" }
+]
