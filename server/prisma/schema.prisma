@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Habit {
+  id            String         @id @default(cuid())
+  title         String         @db.VarChar(60)
+  category      String         @db.VarChar(30)
+  frequency     String         @db.VarChar(20)
+  targetPerWeek Int            @map("target_per_week")
+  status        String         @default("active") @db.VarChar(20)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  checkIns      HabitCheckIn[]
+
+  @@index([status])
+  @@index([category])
+  @@map("habits")
+}
+
+model HabitCheckIn {
+  id        String   @id @default(cuid())
+  habitId   String   @map("habit_id")
+  date      String   @db.VarChar(10) // Format YYYY-MM-DD (local date)
+  completed Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@index([date])
+  @@map("habit_check_ins")
+}
