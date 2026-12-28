@@ -9,19 +9,20 @@ import { toLocalDateString } from '../utils/dateUtils';
  */
 export function habitReducer(state, action) {
   switch (action.type) {
-    case 'ADD_HABIT': {
+        case 'ADD_HABIT': {
       const newHabit = {
-        id: `habit-${Date.now()}`,
+        id: action.payload.id ?? `habit-${Date.now()}`,
         title: action.payload.title.trim(),
         category: action.payload.category,
         frequency: action.payload.frequency,
         targetPerWeek: Number(action.payload.targetPerWeek),
-        status: 'active',
-        createdAt: toLocalDateString(),
-        completedDates: [],
+        status: action.payload.status ?? 'active',
+        createdAt: action.payload.createdAt ?? toLocalDateString(),
+        completedDates: action.payload.completedDates ?? [],
       };
       return [newHabit, ...state];
     }
+
 
     case 'UPDATE_HABIT': {
       return state.map((habit) =>

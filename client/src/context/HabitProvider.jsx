@@ -1,74 +1,164 @@
-import { useReducer, useEffect, useState, useMemo, useCallback } from 'react';
-import { useLocalStorage } from '../hooks/useLocalStorage';
-import { loadStarterHabits } from '../services/starterData';
+import { useReducer, useEffect, useState, useMemo, useCallback, useRef } from 'react';
+import {
+  fetchHabits,
+  createHabit,
+  updateHabit,
+  deleteHabit,
+  setCheckIn,
+  removeCheckIn,
+} from '../api/habitsApi';
 import { HabitContext } from './habitContext';
 import { habitReducer } from './habitReducer';
 
-const STORAGE_KEY = 'habit_tracker_v1';
-
 /**
- * Ține lista de obiceiuri pentru toată aplicația.
- * 1. useLocalStorage citește datele salvate. `null` înseamnă că nu există încă
- *    nimic salvat (prima vizită sau date corupte).
- * 2. În acest caz încărcăm asincron obiceiurile de start (stare reală de loading).
- * 3. useReducer ține starea curentă și aplică acțiunile trimise cu dispatch.
- * 4. La fiecare schimbare, efectul copiază starea înapoi în localStorage.
+ * Ține lista de obiceiuri sincronizată cu API-ul Express + PostgreSQL.
+ * Păstrează aceeași interfață (habits, dispatch, isLoading, loadError etc.)
+ * ca restul componentelor să funcționeze fără modificări majore.
  */
 export function HabitProvider({ children }) {
-  const [persistedHabits, setPersistedHabits, { storageError, clearError }] = useLocalStorage(
-    STORAGE_KEY,
-    null
-  );
+  const [habits, rawDispatch] = useReducer(habitReducer, []);
+  const habitsRef = useRef(habits);
+  habitsRef.current = habits;
 
-  // Calculat o singură dată, la pornire.
-  const [needsStarterData] = useState(persistedHabits === null);
-  const [habits, dispatch] = useReducer(habitReducer, persistedHabits ?? []);
-  const [isLoading, setIsLoading] = useState(needsStarterData);
+  const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
+  const [storageError, setStorageError] = useState(null);
 
-  // Prima vizită: încărcăm datele de start din JSON.
+  const reloadHabits = useCallback(async () => {
+    const res = await fetchHabits({ limit: 100 });
+    rawDispatch({ type: 'RESET_DATA', payload: res.data ?? [] });
+  }, []);
+
+  // Încărcare inițială din backend
   useEffect(() => {
-    if (!needsStarterData) return undefined;
-
-    // `cancelled` evită actualizarea stării dacă efectul a fost anulat
-    // (React StrictMode rulează efectele de două ori în development).
     let cancelled = false;
 
-    loadStarterHabits()
-      .then((starterHabits) => {
-        if (!cancelled) dispatch({ type: 'RESET_DATA', payload: starterHabits });
-      })
-      .catch(() => {
+    async function loadInitial() {
+      setIsLoading(true);
+      setLoadError(null);
+      try {
+        const res = await fetchHabits({ limit: 100 });
         if (!cancelled) {
-          setLoadError('Starter habits could not be loaded. You can still create your own habits.');
+          rawDispatch({ type: 'RESET_DATA', payload: res.data ?? [] });
         }
-      })
-      .finally(() => {
+      } catch (err) {
+        if (!cancelled) {
+          setLoadError(
+            err.message || 'Could not load habits from the server. Make sure the backend is running.'
+          );
+        }
+      } finally {
         if (!cancelled) setIsLoading(false);
-      });
+      }
+    }
 
+    loadInitial();
     return () => {
       cancelled = true;
     };
-  }, [needsStarterData]);
-
-  // Sincronizează modificările din reducer înapoi în localStorage
-  // (nu în timpul încărcării, ca să nu salvăm o listă goală temporară).
-  useEffect(() => {
-    if (!isLoading) setPersistedHabits(habits);
-  }, [habits, isLoading, setPersistedHabits]);
-
-  // Folosit de butonul "Reset Demo". Întoarce un Promise, ca pagina să poată
-  // afișa loading și eroare.
-  const resetToStarterData = useCallback(async () => {
-    const starterHabits = await loadStarterHabits();
-    dispatch({ type: 'RESET_DATA', payload: starterHabits });
   }, []);
 
-  const clearLoadError = useCallback(() => setLoadError(null), []);
+  // Dispatch conectat la API-ul real
+  const dispatch = useCallback(
+    async (action) => {
+      setStorageError(null);
 
-  // useMemo: obiectul se recreează doar când se schimbă una din valori,
-  // ca să nu re-randăm inutil toate componentele care folosesc contextul.
+      try {
+        switch (action.type) {
+          case 'ADD_HABIT': {
+            const created = await createHabit({
+              title: action.payload.title,
+              category: action.payload.category,
+              frequency: action.payload.frequency,
+              targetPerWeek: action.payload.targetPerWeek,
+              status: action.payload.status || 'active',
+            });
+            rawDispatch({ type: 'ADD_HABIT', payload: created });
+            return created;
+          }
+
+          case 'UPDATE_HABIT': {
+            const { id, ...updates } = action.payload;
+            rawDispatch(action);
+            const updated = await updateHabit(id, updates);
+            rawDispatch({ type: 'UPDATE_HABIT', payload: updated });
+            return updated;
+          }
+
+          case 'TOGGLE_CHECKIN': {
+            const { habitId, dateStr } = action.payload;
+            const current = habitsRef.current.find((h) => h.id === habitId);
+            const isCompleted = current?.completedDates?.includes(dateStr);
+
+            rawDispatch(action);
+            if (isCompleted) {
+              await removeCheckIn(habitId, dateStr);
+            } else {
+              await setCheckIn(habitId, dateStr, true);
+            }
+            return null;
+          }
+
+          case 'TOGGLE_PAUSE': {
+            const { id } = action.payload;
+            const current = habitsRef.current.find((h) => h.id === id);
+            const nextStatus = current?.status === 'paused' ? 'active' : 'paused';
+
+            rawDispatch(action);
+            await updateHabit(id, { status: nextStatus });
+            return null;
+          }
+
+          case 'ARCHIVE_HABIT': {
+            const id = action.payload?.id;
+            rawDispatch(action);
+            await updateHabit(id, { status: 'archived' });
+            return null;
+          }
+
+          case 'RESTORE_HABIT': {
+            const id = action.payload?.id;
+            rawDispatch(action);
+            await updateHabit(id, { status: 'active' });
+            return null;
+          }
+
+          case 'DELETE_HABIT': {
+            const id = action.payload?.id;
+            rawDispatch(action);
+            await deleteHabit(id);
+            return null;
+          }
+
+          case 'RESET_DATA': {
+            rawDispatch(action);
+            return null;
+          }
+
+          default: {
+            rawDispatch(action);
+            return null;
+          }
+        }
+      } catch (err) {
+        setStorageError(err.message || 'Could not save changes to the server.');
+        // Re-sincronizăm cu baza de date dacă o operație a eșuat
+        await reloadHabits().catch(() => {});
+        throw err;
+      }
+    },
+    [reloadHabits]
+  );
+
+  // "Reset Demo" reîncarcă acum lista reală de pe server
+  const resetToStarterData = useCallback(async () => {
+    setLoadError(null);
+    await reloadHabits();
+  }, [reloadHabits]);
+
+  const clearLoadError = useCallback(() => setLoadError(null), []);
+  const clearError = useCallback(() => setStorageError(null), []);
+
   const value = useMemo(
     () => ({
       habits,
@@ -80,7 +170,16 @@ export function HabitProvider({ children }) {
       storageError,
       clearError,
     }),
-    [habits, isLoading, loadError, clearLoadError, resetToStarterData, storageError, clearError]
+    [
+      habits,
+      dispatch,
+      isLoading,
+      loadError,
+      clearLoadError,
+      resetToStarterData,
+      storageError,
+      clearError,
+    ]
   );
 
   return <HabitContext.Provider value={value}>{children}</HabitContext.Provider>;
